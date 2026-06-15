@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Карточки: Вычислительные системы и сети + список вопросов</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: linear-gradient(145deg, #1a2a3a 0%, #0f1a24 100%);
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .app {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            gap: 24px;
+            flex-wrap: wrap;
+        }
+
+        /* Левая колонка - карточка */
+        .card-column {
+            flex: 2;
+            min-width: 300px;
+        }
+
+        /* Правая колонка - список вопросов */
+        .list-column {
+            flex: 1;
+            min-width: 280px;
+            background: rgba(255,255,255,0.08);
+            backdrop-filter: blur(8px);
+            border-radius: 32px;
+            padding: 20px;
+            height: fit-content;
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+
+        .list-title {
+            color: white;
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 16px;
+            text-align: center;
+            border-bottom: 2px solid rgba(255,255,255,0.2);
+            padding-bottom: 10px;
+        }
+
+        .question-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .list-item {
+            background: rgba(255,255,255,0.1);
+            border-radius: 16px;
+            padding: 10px 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .list-item:hover {
+            background: rgba(255,255,255,0.2);
+            transform: translateX(5px);
+        }
+
+        .list-item.active {
+            background: #2c6e5c;
+            border-left: 4px solid #4cd9b0;
+        }
+
+        .status-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .status-dot.known {
+            background: #3d9e7e;
+            box-shadow: 0 0 6px #3d9e7e;
+        }
+
+        .status-dot.unknown {
+            background: #bc7f6b;
+            box-shadow: 0 0 4px #bc7f6b;
+        }
+
+        .list-question-text {
+            color: #f0f0f0;
+            font-size: 0.85rem;
+            font-weight: 500;
+            line-height: 1.3;
+            flex: 1;
+        }
+
+        .stats-badge {
+            background: #1f2e36;
+            border-radius: 20px;
+            padding: 8px 12px;
+            margin-bottom: 16px;
+            text-align: center;
+            color: #bbd9ff;
+            font-size: 0.9rem;
+        }
+
+        .study-header {
+            background: rgba(255,255,255,0.08);
+            backdrop-filter: blur(8px);
+            border-radius: 48px;
+            padding: 12px 24px;
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .counter {
+            background: #2c3e44;
+            padding: 6px 18px;
+            border-radius: 40px;
+            font-weight: 600;
+            color: #c0e0ff;
+        }
+
+        .progress-bar-container {
+            flex: 1;
+            min-width: 150px;
+            background: #1e2f38;
+            border-radius: 30px;
+            height: 10px;
+        }
+
+        .progress-fill {
+            width: 0%;
+            height: 100%;
+            background: #4cd9b0;
+            border-radius: 30px;
+            transition: width 0.2s;
+        }
+
+        .stats {
+            background: #1f2e36;
+            padding: 6px 16px;
+            border-radius: 32px;
+            font-weight: 500;
+            color: #bbd9ff;
+        }
+
+        .card-container {
+            margin: 20px 0 28px;
+            cursor: pointer;
+        }
+
+        .flashcard {
+            background: #fef9ef;
+            border-radius: 42px;
+            box-shadow: 0 25px 45px -12px rgba(0,0,0,0.5);
+            min-height: 480px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            transition: transform 0.2s;
+        }
+
+        .flashcard:active { transform: scale(0.99); }
+
+        .card-content { padding: 2rem; }
+
+        .question-area {
+            text-align: center;
+            border-bottom: 2px dashed #c0bcb0;
+            padding-bottom: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .q-label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            font-weight: 600;
+            color: #8b7a6b;
+            background: #e7dfd1;
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 30px;
+        }
+
+        .question-text {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-top: 0.9rem;
+            color: #1e2f3c;
+            line-height: 1.3;
+        }
+
+        .answer-area {
+            margin-top: 1rem;
+            background: #f4efe5;
+            border-radius: 32px;
+            padding: 1.5rem;
+        }
+
+        .answer-text {
+            font-size: 1rem;
+            line-height: 1.5;
+            color: #1f2f3a;
+            font-weight: 500;
+            max-height: 340px;
+            overflow-y: auto;
+        }
+
+        .answer-text strong { color: #0f5b47; }
+
+        .card-footer-note {
+            margin-top: 24px;
+            text-align: center;
+            font-size: 0.75rem;
+            color: #b0aa9a;
+            padding-top: 16px;
+        }
+
+        .action-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin: 15px 0 20px;
+            flex-wrap: wrap;
+        }
+
+        .nav-btn {
+            background: #2e4150;
+            border: none;
+            color: white;
+            font-size: 1.1rem;
+            font-weight: bold;
+            padding: 12px 26px;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .nav-btn:active { transform: scale(0.96); }
+        .nav-btn.prev { background: #2a3e48; }
+        .nav-btn.next { background: #2c6e5c; }
+        .shuffle-btn { background: #5f4c3b; }
+        .reset-progress { background: #4a3b32; }
+
+        .knowledge-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 10px 0;
+        }
+
+        .know-btn {
+            border: none;
+            padding: 10px 28px;
+            border-radius: 80px;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.2s;
+            background: #e9e0d3;
+            color: #1f3e48;
+        }
+
+        .know-btn.yes { background: #3d9e7e; color: white; }
+        .know-btn.no { background: #bc7f6b; color: white; }
+        .know-btn:active { transform: scale(0.96); }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(5px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            visibility: hidden;
+            opacity: 0;
+            transition: 0.2s;
+        }
+        .modal.active { visibility: visible; opacity: 1; }
+        .modal-content {
+            background: #f9f1e2;
+            max-width: 340px;
+            padding: 2rem;
+            border-radius: 48px;
+            text-align: center;
+        }
+        .modal-buttons { margin-top: 20px; display: flex; gap: 12px; justify-content: center; }
+        .modal-buttons button { cursor: pointer; padding: 8px 20px; border-radius: 40px; border: none; font-weight: bold; }
+
+        @media (max-width: 860px) {
+            .app { flex-direction: column; }
+            .list-column { max-height: 300px; }
+            .question-text { font-size: 1.2rem; }
+            .answer-text { font-size: 0.9rem; }
+        }
+
+        .answer-text::-webkit-scrollbar {
+            width: 4px;
+        }
+        .answer-text::-webkit-scrollbar-track {
+            background: #e2d6c6;
+            border-radius: 10px;
+        }
+        .answer-text::-webkit-scrollbar-thumb {
+            background: #a2917c;
+            border-radius: 10px;
+        }
+
+        .list-column::-webkit-scrollbar {
+            width: 6px;
+        }
+        .list-column::-webkit-scrollbar-track {
+            background: #1e2f38;
+            border-radius: 10px;
+        }
+        .list-column::-webkit-scrollbar-thumb {
+            background: #4cd9b0;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+<div class="app">
+    <div class="card-column">
+        <div class="study-header">
+            <div class="counter">📇 53 карточки</div>
+            <div class="progress-bar-container"><div class="progress-fill" id="progressFill"></div></div>
+            <div class="stats" id="statsText">0% изучено</div>
+        </div>
+
+        <div class="card-container">
+            <div class="flashcard" id="flashcard">
+                <div class="card-content">
+                    <div class="question-area">
+                        <span class="q-label">ВОПРОС</span>
+                        <div class="question-text" id="questionText"></div>
+                    </div>
+                    <div class="answer-area">
+                        <div class="answer-text" id="answerText"></div>
+                    </div>
+                    <div class="card-footer-note">
+                        <span style="background:#efe3d0; padding:6px 16px; border-radius:60px;">👆 Нажми на карточку, чтобы увидеть подробный ответ</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="knowledge-buttons">
+            <button class="know-btn yes" id="knowYesBtn">✅ Знаю</button>
+            <button class="know-btn no" id="knowNoBtn">🔄 Не знаю</button>
+        </div>
+
+        <div class="action-buttons">
+            <button class="nav-btn prev" id="prevBtn">◀ Назад</button>
+            <button class="nav-btn shuffle-btn" id="shuffleBtn">🎲 Перемешать</button>
+            <button class="nav-btn next" id="nextBtn">Вперёд ▶</button>
+            <button class="nav-btn reset-progress" id="resetProgressBtn">📊 Сброс прогресса</button>
+        </div>
+    </div>
+
+    <div class="list-column">
+        <div class="list-title">📋 Список вопросов</div>
+        <div class="stats-badge" id="listStats">✅ Зелёные — знаю | 🔴 Красные — повторять</div>
+        <div class="question-list" id="questionList"></div>
+    </div>
+</div>
+
+<div id="resetModal" class="modal">
+    <div class="modal-content">
+        <p>❓ Сбросить всю статистику изучения?<br>Все карточки станут "неизученными".</p>
+        <div class="modal-buttons">
+            <button id="confirmReset" style="background:#bc7f6b; color:white;">Да, сбросить</button>
+            <button id="cancelReset" style="background:#98a995;">Отмена</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ========== ВСЕ 53 КАРТОЧКИ ==========
+    const cardsList = [
+        { q: "1. Что такое компьютерная сеть?", a: "Компьютерная сеть — это совокупность компьютеров и устройств, соединённых каналами передачи данных для обмена информацией по общим правилам (протоколам). Основная цель: совместное использование ресурсов (файлы, принтеры, интернет)." },
+        { q: "2. Назовите основные понятия компьютерных сетей.", a: "Ресурс сети (файлы, принтеры), среда передачи (кабель, радиоволны), протокол (правила обмена), узел/хост (устройство с адресом), сервер, клиент, топология (шина, звезда, кольцо), пропускная способность (бит/с), латентность (задержка)." },
+        { q: "3. Что такое среда передачи данных?", a: "Это физическая среда (кабель, оптоволокно, радиоэфир), по которой передаются сигналы. Бывает проводная (витая пара, коаксиал, оптоволокно) и беспроводная (Wi-Fi, Bluetooth, спутник)." },
+        { q: "4. Что такое сетевая модель и зачем она нужна?", a: "Сетевая модель — это уровневое описание работы сети. Нужна для стандартизации, совместимости устройств разных производителей, упрощения диагностики. Главные модели: OSI (7 уровней) и TCP/IP (4 уровня)." },
+        { q: "5. Перечислите 7 уровней модели OSI.", a: "7. Прикладной (HTTP, FTP), 6. Представления (шифрование, JPEG), 5. Сеансовый (управление сеансом), 4. Транспортный (TCP, UDP), 3. Сетевой (IP, маршрутизация), 2. Канальный (MAC, Ethernet), 1. Физический (биты, сигналы)." },
+        { q: "6. Что такое протокол и стек протоколов?", a: "Протокол — это набор правил обмена данными. Стек протоколов — иерархия протоколов, работающих вместе. Пример: стек TCP/IP (HTTP → TCP → IP → Ethernet)." },
+        { q: "7. Что делает физический уровень (L1) модели OSI?", a: "Передаёт сырые биты по кабелю или радиоканалу. Работает с сигналами, разъёмами, скоростью. Устройства: повторитель (repeater), концентратор (hub), модем." },
+        { q: "8. Какие есть методы мультиплексирования канала?", a: "FDM (по частоте), TDM (по времени), WDM (по длине волны в оптике), CDM (по коду), OFDM (Wi-Fi, 4G/5G)." },
+        { q: "9. Что делает канальный уровень (L2)?", a: "Обеспечивает передачу кадров между соседними узлами. Использует MAC-адреса, обнаруживает ошибки (CRC). Устройства: коммутатор (switch), мост (bridge)." },
+        { q: "10. Что делает сетевой уровень (L3)?", a: "Отвечает за логическую адресацию (IP) и маршрутизацию пакетов между разными сетями. Устройства: маршрутизатор (router). Протоколы: IP, ICMP, OSPF, BGP." },
+        { q: "11. Что такое IP-адрес и маска подсети?", a: "IP-адрес (IPv4) — 32-битное число, например 192.168.1.1. Маска подсети определяет, какая часть адреса относится к сети, а какая к хосту (например, 255.255.255.0 или /24)." },
+        { q: "12. Что делает протокол ARP?", a: "Преобразует IP-адрес в MAC-адрес в пределах одной сети. Работает через широковещательный запрос «Кто имеет IP X?» и ответ владельца." },
+        { q: "13. Что такое маршрутизация?", a: "Это процесс выбора пути для передачи пакета от источника к получателю. Бывает статической (маршруты вручную) и динамической (протоколы RIP, OSPF, BGP)." },
+        { q: "14. Какие бывают динамические протоколы маршрутизации?", a: "RIP (по числу хопов, до 15), OSPF (алгоритм Дейкстры, быстрая сходимость), BGP (основной протокол интернета между автономными системами)." },
+        { q: "15. Чем отличается концентратор от коммутатора и маршрутизатора?", a: "Концентратор (L1) — шлёт сигнал во все порты. Коммутатор (L2) — шлёт кадр только нужному MAC-адресу. Маршрутизатор (L3) — соединяет разные сети по IP-адресам." },
+        { q: "16. Чем отличается TCP от UDP?", a: "TCP — надёжный, с установкой соединения, гарантирует доставку (HTTP, FTP). UDP — быстрый, без соединения, без гарантии доставки (DNS, видео, игры)." },
+        { q: "17. Как происходит тройное рукопожатие TCP?", a: "1) Клиент → SYN, 2) Сервер → SYN-ACK, 3) Клиент → ACK. После этого соединение установлено." },
+        { q: "18. Что такое DNS?", a: "DNS (Domain Name System) — преобразует доменные имена (например, google.com) в IP-адреса. Распределённая иерархическая система." },
+        { q: "19. Что такое DHCP?", a: "Протокол автоматической выдачи IP-адресов. Процесс DORA: Discover → Offer → Request → Acknowledge." },
+        { q: "20. Что такое NAT?", a: "NAT (трансляция адресов) — позволяет устройствам с частными IP выходить в интернет через один публичный IP. Самый частый вид — PAT (маскарадинг)." },
+        { q: "21. Какие протоколы работают на прикладном уровне?", a: "HTTP/HTTPS (веб), FTP (файлы), SMTP/POP3/IMAP (почта), DNS (имена), SSH (безопасный доступ), DHCP (выдача IP)." },
+        { q: "22. Что такое STP?", a: "Spanning Tree Protocol — предотвращает петли в сетях с резервными соединениями. Блокирует избыточные порты, оставляя только один путь." },
+        { q: "23. Что такое Wi-Fi?", a: "Беспроводная сеть по стандартам IEEE 802.11. Версии: b/g/n (Wi-Fi 4), ac (Wi-Fi 5), ax (Wi-Fi 6)." },
+        { q: "24. Какие бывают антенны в Wi-Fi?", a: "Ненаправленные (Omni) — сигнал во все стороны 360°. Направленные (Yagi, патч) — сигнал в узком луче на дальние расстояния." },
+        { q: "25. Какие есть методы аутентификации в Wi-Fi?", a: "Open (без пароля), WEP (устарел), WPA2 (AES, стандарт), WPA3 (новый). Корпоративная — 802.1X с RADIUS-сервером." },
+        { q: "26. Что такое TELNET и SSH?", a: "TELNET (порт 23) — удалённый доступ без шифрования (небезопасен). SSH (порт 22) — безопасный шифрованный доступ, замена TELNET." },
+        { q: "27. Что такое VPN?", a: "VPN — виртуальная частная сеть, создаёт шифрованный туннель через интернет. Протоколы: IPsec, OpenVPN, WireGuard." },
+        { q: "28. Что такое Firewall?", a: "Межсетевой экран — фильтрует трафик по правилам. Бывает пакетный фильтр, stateful, NGFW (с глубоким анализом)." },
+        { q: "29. Что такое СКС?", a: "Структурированная кабельная система — единая инфраструктура здания для передачи данных, голоса и видео. Состоит из патч-панелей, кабелей (витая пара, оптоволокно), розеток." },
+        { q: "30. Назовите принципы фон Неймана.", a: "Двоичное кодирование, хранимая программа, однородность памяти (данные и программа хранятся вместе), адресность, последовательное выполнение." },
+        { q: "31. Чем Гарвардская архитектура отличается от фон Неймана?", a: "В Гарвардской архитектуре разделены память команд и память данных (разные шины). Это быстрее и безопаснее. Используется в микроконтроллерах." },
+        { q: "32. Какие основные характеристики ЭВМ?", a: "Тактовая частота (ГГц), разрядность (32/64 бит), объём ОЗУ (ГБ), объём накопителя (ТБ), производительность (MIPS, FLOPS)." },
+        { q: "33. Что такое материнская плата?", a: "Главная плата, объединяет процессор (сокет), чипсет, слоты RAM и PCIe, разъёмы SATA/M.2, BIOS/UEFI. Форм-факторы: ATX, microATX, Mini-ITX." },
+        { q: "34. Из каких блоков состоит микропроцессор?", a: "АЛУ (арифметические операции), УУ (управление), регистры, кэш-память (L1, L2, L3), шинный интерфейс." },
+        { q: "35. Чем отличаются CISC и RISC архитектуры?", a: "CISC (x86) — сложные команды переменной длины. RISC (ARM) — простые команды фиксированной длины, быстрее и экономичнее." },
+        { q: "36. Что такое оперативная память (RAM)?", a: "Быстрая энергозависимая память для данных и программ во время работы. Типы: DDR4, DDR5. Характеристики: объём, частота, тайминги." },
+        { q: "37. Что такое иерархия памяти?", a: "Регистры CPU → Кэш L1 → Кэш L2 → Кэш L3 → ОЗУ → SSD → HDD. Чем выше уровень, тем быстрее, но меньше объём." },
+        { q: "38. Что такое шина PCI Express (PCIe)?", a: "Высокоскоростная последовательная шина. Линии: x1, x4, x8, x16. PCIe 5.0 x16 даёт 64 ГБ/с. Используется для видеокарт и NVMe SSD." },
+        { q: "39. Что такое интерфейс SATA?", a: "Последовательный интерфейс для подключения накопителей (HDD, SSD, приводов). SATA III — 6 Гбит/с (600 МБ/с)." },
+        { q: "40. Чем отличается SAS от SATA?", a: "SAS — серверный интерфейс, дороже и надёжнее, двухпортовый, поддерживает до 65535 устройств. Обратно совместим с SATA." },
+        { q: "41. Что такое HDD?", a: "Накопитель на жёстких магнитных дисках. Пластины вращаются (5400-15000 об/мин), головки читают/пишут. Большая ёмкость за низкую цену, но медленный." },
+        { q: "42. Что такое SSD?", a: "Твёрдотельный накопитель на Flash-памяти. Быстрый, бесшумный, надёжный. Типы памяти: SLC, MLC, TLC, QLC. 3D NAND увеличивает плотность." },
+        { q: "43. Что такое USB?", a: "Универсальная последовательная шина для периферии. USB 2.0 (480 Мбит/с), USB 3.2 (5-20 Гбит/с), USB4 (40 Гбит/с). Type-C — современный разъём." },
+        { q: "44. Какие бывают принтеры?", a: "Матричные (ударные), струйные (чернила), лазерные (тонер + фотобарабан), светодиодные (LED), 3D-принтеры." },
+        { q: "45. Как работает оптический сканер?", a: "Источник света освещает документ, отражённый свет попадает на CCD-матрицу, которая преобразует его в цифровое изображение." },
+        { q: "46. Что такое VLAN?", a: "Виртуальная локальная сеть — логическое разделение одного коммутатора на несколько изолированных сетей для безопасности и снижения трафика." },
+        { q: "47. Что такое Ethernet?", a: "Самый популярный стандарт проводных локальных сетей. Использует MAC-адреса, работает на скоростях от 10 Мбит/с до 100 Гбит/с." },
+        { q: "48. Какие есть типы оптоволокна?", a: "Одномодовое (дальние расстояния, тонкая жила) и многомодовое (короткие расстояния, толще). Высокая скорость, помехозащищённость." },
+        { q: "49. Что такое RAID?", a: "Массив из нескольких дисков. RAID 0 (скорость), RAID 1 (зеркало), RAID 5 (чётность), RAID 10 (скорость + отказоустойчивость)." },
+        { q: "50. Что такое BIOS/UEFI?", a: "Прошивка на материнской плате, инициализирует оборудование и загружает ОС. UEFI — современный, поддерживает загрузку с дисков >2 ТБ." },
+        { q: "51. Что такое кэш-память?", a: "Быстрый буфер между процессором и ОЗУ. Хранит часто используемые данные. L1 — самый быстрый и маленький, L3 — медленнее, но больше." },
+        { q: "52. Что такое виртуальная память?", a: "Расширение ОЗУ за счёт места на диске (файл подкачки или swap-раздел). ОС перемещает неиспользуемые страницы на диск." },
+        { q: "53. Что такое DMA?", a: "Прямой доступ к памяти — позволяет устройствам (SSD, сетевая карта) читать/писать в ОЗУ без участия процессора, ускоряя работу." }
+    ];
+
+    let cards = [...cardsList];
+    let currentIndex = 0;
+    let showAnswer = false;
+    let learnedStatus = new Array(cards.length).fill(false);
+
+    function updateProgress() {
+        const learnedCount = learnedStatus.filter(v => v === true).length;
+        const percent = cards.length === 0 ? 0 : (learnedCount / cards.length) * 100;
+        document.getElementById('progressFill').style.width = percent + '%';
+        document.getElementById('statsText').innerHTML = learnedCount + '/' + cards.length + ' изучено (' + Math.round(percent) + '%)';
+        renderQuestionList();
+    }
+
+    function render() {
+        const card = cards[currentIndex];
+        document.getElementById('questionText').innerHTML = card.q;
+        if (showAnswer) {
+            document.getElementById('answerText').innerHTML = card.a;
+        } else {
+            document.getElementById('answerText').innerHTML = '🔒 <em>Нажмите на карточку, чтобы увидеть подробный ответ</em>';
+        }
+    }
+
+    function renderQuestionList() {
+        const container = document.getElementById('questionList');
+        container.innerHTML = '';
+        cards.forEach((card, idx) => {
+            const item = document.createElement('div');
+            item.className = 'list-item' + (idx === currentIndex ? ' active' : '');
+            const dot = document.createElement('div');
+            dot.className = 'status-dot ' + (learnedStatus[idx] ? 'known' : 'unknown');
+            const text = document.createElement('div');
+            text.className = 'list-question-text';
+            // Сокращаем длинные вопросы для списка
+            let shortQ = card.q.length > 60 ? card.q.substring(0, 57) + '...' : card.q;
+            text.innerHTML = shortQ;
+            item.appendChild(dot);
+            item.appendChild(text);
+            item.addEventListener('click', () => {
+                currentIndex = idx;
+                showAnswer = false;
+                render();
+                renderQuestionList();
+            });
+            container.appendChild(item);
+        });
+    }
+
+    function nextCard() {
+        currentIndex = (currentIndex + 1) % cards.length;
+        showAnswer = false;
+        render();
+        renderQuestionList();
+    }
+
+    function prevCard() {
+        currentIndex = (currentIndex - 1 + cards.length) % cards.length;
+        showAnswer = false;
+        render();
+        renderQuestionList();
+    }
+
+    function toggleAnswer() {
+        showAnswer = !showAnswer;
+        render();
+    }
+
+    function markAsKnown() {
+        learnedStatus[currentIndex] = true;
+        updateProgress();
+        nextCard();
+    }
+
+    function markAsUnknown() {
+        learnedStatus[currentIndex] = false;
+        updateProgress();
+        nextCard();
+    }
+
+    function shuffleCards() {
+        const indices = [...Array(cards.length).keys()];
+        for (let i = indices.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [indices[i], indices[j]] = [indices[j], indices[i]];
+        }
+        const newCards = [];
+        const newLearned = [];
+        for (let idx of indices) {
+            newCards.push(cards[idx]);
+            newLearned.push(learnedStatus[idx]);
+        }
+        cards = newCards;
+        learnedStatus = newLearned;
+        currentIndex = 0;
+        showAnswer = false;
+        render();
+        renderQuestionList();
+        updateProgress();
+    }
+
+    function resetAllProgress() {
+        learnedStatus.fill(false);
+        updateProgress();
+        render();
+        document.getElementById('resetModal').classList.remove('active');
+    }
+
+    function openModal() {
+        document.getElementById('resetModal').classList.add('active');
+    }
+
+    function closeModal() {
+        document.getElementById('resetModal').classList.remove('active');
+    }
+
+    // Привязка обработчиков
+    document.getElementById('flashcard').addEventListener('click', toggleAnswer);
+    document.getElementById('prevBtn').addEventListener('click', prevCard);
+    document.getElementById('nextBtn').addEventListener('click', nextCard);
+    document.getElementById('knowYesBtn').addEventListener('click', markAsKnown);
+    document.getElementById('knowNoBtn').addEventListener('click', markAsUnknown);
+    document.getElementById('shuffleBtn').addEventListener('click', shuffleCards);
+    document.getElementById('resetProgressBtn').addEventListener('click', openModal);
+    document.getElementById('confirmReset').addEventListener('click', resetAllProgress);
+    document.getElementById('cancelReset').addEventListener('click', closeModal);
+
+    document.getElementById('resetModal').addEventListener('click', function(e) {
+        if (e.target === this) closeModal();
+    });
+
+    // Запуск
+    render();
+    renderQuestionList();
+    updateProgress();
+</script>
+</body>
+</html>
